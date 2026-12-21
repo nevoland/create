@@ -89,6 +89,86 @@ test("creates a project from a clone of the template in a new folder", async () 
   ]);
 });
 
+test("takes the answers of another project with --answers, and removes the clone when its file can't be read", async () => {
+  const { template } = await createTemplate();
+  const cwd = await createTempDirectory({
+    "my-lib/.github/foundation.json": {
+      answers: {
+        client: false,
+        name: "my-lib",
+        owner: "me",
+        server: false,
+        template: false,
+        title: "My lib",
+      },
+    },
+  });
+  const { reporter } = createRecordingReporter();
+  await createProject({
+    cwd,
+    directory: "my-copy",
+    from: template,
+    optionList: [
+      "--answers",
+      "my-lib/.github/foundation.json",
+      "--name",
+      "my-copy",
+      "--no-commit",
+    ],
+    reporter,
+  });
+  expect(await readJson(join(cwd, "my-copy/.github/foundation.json"))).toEqual({
+    answers: {
+      client: false,
+      name: "my-copy",
+      owner: "me",
+      server: false,
+      template: false,
+      title: "My lib",
+    },
+  });
+  await expect(
+    createProject({
+      cwd,
+      directory: "my-other",
+      from: template,
+      optionList: ["--answers", "missing.json", "--yes"],
+      reporter,
+    }),
+  ).rejects.toThrow("--answers: missing.json can't be read (ENOENT");
+  expect((await readdir(cwd)).sort()).toEqual(["my-copy", "my-lib"]);
+});
+
+test("takes the answers of --answers when setting up a repository made from the template, the defaults answering the rest with --yes", async () => {
+  const { template } = await createTemplate();
+  const folder = await createTempDirectory({
+    "foundation.json": {
+      answers: { client: false, name: "my-lib", owner: "me" },
+    },
+  });
+  const root = await createGitRepository(
+    TEMPLATE_FILE_MAP,
+    "Initial commit of the copy",
+  );
+  const { reporter } = createRecordingReporter();
+  await createProject({
+    cwd: root,
+    from: template,
+    optionList: ["--answers", join(folder, "foundation.json"), "--yes"],
+    reporter,
+  });
+  expect(await readJson(join(root, ".github/foundation.json"))).toEqual({
+    answers: {
+      client: false,
+      name: "my-lib",
+      owner: "me",
+      server: false,
+      template: false,
+      title: "my-lib",
+    },
+  });
+});
+
 test("asks the questions in the terminal, and runs the commands of the selected sections", async () => {
   const { template } = await createTemplate();
   const cwd = await createTempDirectory({});

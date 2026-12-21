@@ -3,6 +3,10 @@
  */
 export interface QuestionOptions {
   /**
+   * Path of the file whose answers `--answers` takes, relative to the folder that the command runs in.
+   */
+  answers?: string;
+  /**
    * Commits the project once it's set up, unless `--no-commit` is given.
    */
   commit: boolean;

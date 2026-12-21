@@ -6,10 +6,20 @@ import { parseQuestionOptions } from "./parseQuestionOptions.ts";
 test("reads the flags of the questions with a message, child questions included", () => {
   expect(
     parseQuestionOptions(
-      ["--name", "my-lib", "--no-client", "--server", "-y", "--no-commit"],
+      [
+        "--name",
+        "my-lib",
+        "--no-client",
+        "--server",
+        "-y",
+        "--no-commit",
+        "--answers",
+        "answers.json",
+      ],
       TEMPLATE_MANIFEST.questions,
     ),
   ).toEqual({
+    answers: "answers.json",
     commit: false,
     flagMap: {
       client: false,

@@ -43,6 +43,7 @@ export const PLACEHOLDER_PATTERN = /(?<!\$)\{\{([a-zA-Z][\w.-]*)\}\}/g;
  * Options of `create` itself, which questions can't take as names.
  */
 export const OPTION_MAP = {
+  answers: { type: "string" },
   commit: { default: true, type: "boolean" },
   from: { type: "string" },
   help: { short: "h", type: "boolean" },

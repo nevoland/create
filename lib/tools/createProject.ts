@@ -20,6 +20,7 @@ import { createContextValue } from "./createContextValue.ts";
 import { joinTemplateHistory } from "./joinTemplateHistory.ts";
 import { offerNextSteps } from "./offerNextSteps.ts";
 import { parseQuestionOptions } from "./parseQuestionOptions.ts";
+import { readAnswerFile } from "./readAnswerFile.ts";
 import { readManifest } from "./readManifest.ts";
 import { runCommand } from "./runCommand.ts";
 import { runCommandLine } from "./runCommandLine.ts";
@@ -145,6 +146,10 @@ async function prepareClone(
     const answerMap = await collectAnswerMap(manifest.questions, {
       ask,
       contextValue: createContextValue(root),
+      fileAnswerMap:
+        questionOptions.answers === undefined
+          ? undefined
+          : await readAnswerFile(questionOptions.answers, cwd),
       flagMap: questionOptions.flagMap,
       reporter,
       yes: questionOptions.yes,
@@ -239,6 +244,10 @@ async function prepareRepository({
       root,
       templateClone ? undefined : originUrl,
     ),
+    fileAnswerMap:
+      questionOptions.answers === undefined
+        ? undefined
+        : await readAnswerFile(questionOptions.answers, cwd),
     flagMap: questionOptions.flagMap,
     reporter,
     yes: questionOptions.yes,
@@ -271,7 +280,7 @@ async function prepareRepository({
  *
  * With `directory`, the template is cloned there, its remote named `foundation`, on the `main` branch without upstream. Without it, the repository that holds `cwd` is set up: a clone of the template itself, once confirmed, gets its `origin` remote renamed to `foundation`, and another repository, such as one made with "Use this template" on GitHub, gets the `foundation` remote and the template's history.
  *
- * The questions of the template's manifest come first, before any change, answered by the flags of `optionList` or asked with `ask`. Then the files are set up for the answers, which `.github/foundation.json` saves, the commands of the template run, and the result is committed, unless `--no-commit` is given. Last, `ask` offers to publish the project and apply the settings of its `.github` folder to GitHub, and the steps left are listed.
+ * The questions of the template's manifest come first, before any change, answered by the flags of `optionList`, by the file of its `--answers` option, or asked with `ask`. Then the files are set up for the answers, which `.github/foundation.json` saves, the commands of the template run, and the result is committed, unless `--no-commit` is given. Last, `ask` offers to publish the project and apply the settings of its `.github` folder to GitHub, and the steps left are listed.
  */
 export async function createProject(options: ProjectOptions): Promise<void> {
   const preparation =

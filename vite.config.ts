@@ -30,10 +30,10 @@ export default defineConfig({
       reporter: ["text"],
       thresholds: {
         autoUpdate: true,
-        branches: 93.54,
-        functions: 98.19,
-        lines: 98.39,
-        statements: 98.11,
+        branches: 93.96,
+        functions: 98.26,
+        lines: 98.47,
+        statements: 98.2,
       },
     },
     // Git commands of the tests ignore the configuration of the machine, such as commit signing, and commit with this identity

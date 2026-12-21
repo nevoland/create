@@ -11,11 +11,16 @@ test("points to the schema of the installed major version", () => {
 
 test("describes the options of create", () => {
   const text = helpText("1.0.0");
-  ["--yes", "--no-commit", "--from <address>", "--ref", "--version"].forEach(
-    (option) => {
-      expect(text).toContain(option);
-    },
-  );
+  [
+    "--answers <file>",
+    "--yes",
+    "--no-commit",
+    "--from <address>",
+    "--ref",
+    "--version",
+  ].forEach((option) => {
+    expect(text).toContain(option);
+  });
   expect(text).not.toContain("Options that answer the questions");
 });
 

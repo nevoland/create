@@ -1,4 +1,5 @@
 import type { Answer, AnswerMap, AnswerSource, Question } from "../types.ts";
+import { allQuestionList } from "./allQuestionList.ts";
 import { answerProblem } from "./answerProblem.ts";
 import { defaultAnswer } from "./defaultAnswer.ts";
 import { sectionEntryList } from "./sectionEntryList.ts";
@@ -60,6 +61,19 @@ async function answerOf(
     }
     return answer;
   }
+  const fileAnswer =
+    question.message === undefined
+      ? undefined
+      : source.fileAnswerMap?.[question.name];
+  if (fileAnswer !== undefined) {
+    const problem = answerProblem(question, fileAnswer);
+    if (problem !== undefined) {
+      throw new Error(
+        `--answers: the answer of "${question.name}" doesn't fit: ${problem}`,
+      );
+    }
+    return fileAnswer;
+  }
   const answer = defaultAnswer(question, valueOf);
   if (question.message === undefined) {
     return answer;
@@ -104,11 +118,21 @@ function answerQuestionList(
 }
 
 /**
- * Answers the questions in order, each one's child questions right after it, and returns the answers keyed by question name. A question takes the answer of its flag, or else its default when it has no `message` or with `yes`, or else the one given to `ask`. A child question under a section that its parent's answer doesn't select isn't asked, and its flag is ignored: a confirm question gets no, a select or checkbox question no choice, and an input question its default.
+ * Answers the questions in order, each one's child questions right after it, and returns the answers keyed by question name. A question takes the answer of its flag, or else, when it has a `message`, the one of the file of `--answers`, or else its default when it has no `message` or with `yes`, or else the one given to `ask`. A child question under a section that its parent's answer doesn't select isn't asked, and its flag is ignored, with a warning, as is its answer in the file, without one: a confirm question gets no, a select or checkbox question no choice, and an input question its default. The answers of the file that no question takes are ignored with a warning.
  */
 export function collectAnswerMap(
   questionList: readonly Question[],
   source: AnswerSource,
 ): Promise<AnswerMap> {
+  const nameList = allQuestionList(questionList).map(({ name }) => name);
+  const unknownList = Object.keys(source.fileAnswerMap ?? {}).filter(
+    (name) => !nameList.includes(name),
+  );
+  if (unknownList.length > 0) {
+    const single = unknownList.length === 1;
+    source.reporter.warn(
+      `--answers: ${unknownList.map((name) => `"${name}"`).join(", ")} ${single ? "is" : "are"} ignored: the template has no such ${single ? "question" : "questions"}.`,
+    );
+  }
   return answerQuestionList(questionList, {}, true, source);
 }

@@ -30,12 +30,19 @@ Each question can also be answered with an option after `--`, and `--yes` takes 
 npm init @nevoland my-project -- --name my-project --no-client --yes
 ```
 
-Without a terminal, such as in a workflow, a question that no option answers is an error, unless `--yes` is given. The answers are saved in `.github/foundation.json`. `npm init @nevoland -- --help` prints a summary of the usage, along with the options of the questions in a folder that holds a template, and `npm init @nevoland -- --version` the version.
+The answers are saved in `.github/foundation.json`. `--answers` takes those of such a file, for example to set up another project the same way, with options for the answers that differ:
+
+```bash
+npm init @nevoland my-copy -- --answers my-project/.github/foundation.json --name my-copy
+```
+
+Without a terminal, such as in a workflow, a question that neither an option nor `--answers` answers is an error, unless `--yes` is given. `npm init @nevoland -- --help` prints a summary of the usage, along with the options of the questions in a folder that holds a template, and `npm init @nevoland -- --version` the version.
 
 ### Options
 
 - `--<question> <answer>`: Answers the question named `<question>`, such as `--name my-project`. A select question takes the value of a choice, and a checkbox question values separated by commas.
 - `--<question>`, `--no-<question>`: Answers a yes or no question.
+- `--answers <file>`: Takes the answers of a file in the format of `.github/foundation.json`, such as the one of another project, for the questions that no option answers. It leaves out the questions without a `message`, which keep their default, and the questions that don't apply, and warns about the answers of questions that the template doesn't have.
 - `--yes`, `-y`: Takes the default answer of each question that no option answers, and confirms setting up a clone of the template itself. It doesn't accept the offers that follow the commit.
 - `--no-commit`: Leaves the changes uncommitted, for review. In a repository made from the template, the next commit then joins the histories.
 - `--from <address>`: Clones another template, instead of `https://github.com/nevoland/foundation.git`, or compares the `origin` remote with it to tell a clone of the template.
@@ -88,7 +95,7 @@ Each question has a `type`, which names the prompt of [`@inquirer/prompts`](http
 - `select`: Answered with the `value` of one of its `choices`, each with an optional `name`, `description`, `short` and `disabled`. `default` is the value selected at first, the first choice that isn't disabled when missing.
 - `checkbox`: Answered with the values of any number of its `choices`, those with `checked` selected at first. `required` refuses an answer without any choice.
 
-The questions are asked in order. A question without a `message` is never asked and has no option: it takes its default, such as the `template` question above, which removes the files of the template from projects while the template itself keeps them.
+The questions are asked in order. A question without a `message` is never asked, has no option and ignores `--answers`: it takes its default, such as the `template` question above, which removes the files of the template from projects while the template itself keeps them.
 
 ### Sections
 
@@ -97,7 +104,7 @@ A confirm question can have a `true` and a `false` section, which apply when it 
 - `remove`: Paths of the files and folders to delete, relative to the root of the project, such as `.env` or `src/server/`.
 - `patch`: Changes to JSON files, such as `package.json`, keyed by path. Each one is a [JSON Merge Patch](https://www.rfc-editor.org/rfc/rfc7386): `null` deletes a key, any other value sets it, and objects merge the same way. The keys of the file keep their order, even one that a section deletes and a later section sets again, such as a `dev` script that changes with the parts of the project, and new keys come after them. The patched file is written with an indentation of 2 spaces, which a formatter run by the commands can change.
 - `commands`: Commands to run in the project, such as `npm run build:doc`, after the `commands` at the root of the manifest.
-- `questions`: Child questions, asked right after their parent when the section applies. Otherwise, they aren't asked and their options are ignored: a confirm question gets no, a select or checkbox question no choice, and an input question its default, so that their own sections still apply.
+- `questions`: Child questions, asked right after their parent when the section applies. Otherwise, they aren't asked, and their options and their answers in the file of `--answers` are ignored: a confirm question gets no, a select or checkbox question no choice, and an input question its default, so that their own sections still apply.
 
 The sections apply in the order of the questions, those of child questions before their parent's.
 
