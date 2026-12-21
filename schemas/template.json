@@ -1,0 +1,407 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Address of this file's JSON Schema, for editors."
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Commands that run in the project once its files are set up, such as `npm install`, before the commands of the selected sections."
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Question"
+      },
+      "description": "The questions, asked in this order, each one's child questions right after it."
+    }
+  },
+  "required": [
+    "questions"
+  ],
+  "additionalProperties": false,
+  "description": "The content of the `template.json` file at the root of a template: the questions that `npm init",
+  "definitions": {
+    "Question": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/CheckboxQuestion"
+        },
+        {
+          "$ref": "#/definitions/ConfirmQuestion"
+        },
+        {
+          "$ref": "#/definitions/InputQuestion"
+        },
+        {
+          "$ref": "#/definitions/SelectQuestion"
+        }
+      ],
+      "description": "A question of the template, in the format of Inquirer's question objects: `type` names the prompt of `@inquirer/prompts` that asks it, `name` identifies its answer, and the other keys are options of that prompt, apart from the sections of the answers."
+    },
+    "CheckboxQuestion": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string",
+          "description": "Prompt that asks the question. Without it, the question is never asked, has no flag, and takes its default."
+        },
+        "name": {
+          "type": "string",
+          "description": "Identifier of the answer, unique among all the questions. It names the flag that answers the question, such as `--name my-lib`, or `--server` and `--no-server` for a confirm question.",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CheckboxChoice"
+          },
+          "description": "The choices, whose `checked` ones make the default answer."
+        },
+        "loop": {
+          "type": "boolean",
+          "description": "Moves from the last choice to the first one, and back, as the prompt does by default."
+        },
+        "pageSize": {
+          "type": "number",
+          "description": "Number of choices shown at once."
+        },
+        "required": {
+          "type": "boolean",
+          "description": "Refuses an answer without any choice."
+        },
+        "shortcuts": {
+          "type": "object",
+          "properties": {
+            "all": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "invert": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "description": "Keys that select every choice, or invert the selection, `a` and `i` by default, or `null` to turn the shortcut off."
+        },
+        "type": {
+          "type": "string",
+          "const": "checkbox"
+        }
+      },
+      "required": [
+        "choices",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "A question answered with any number of its choices, asked with the `checkbox` prompt."
+    },
+    "CheckboxChoice": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string",
+          "description": "Text shown under the choices while this one is highlighted."
+        },
+        "disabled": {
+          "type": [
+            "boolean",
+            "string"
+          ],
+          "description": "Shows the choice without letting it be selected, along with the reason when it's a string."
+        },
+        "false": {
+          "$ref": "#/definitions/Section",
+          "description": "What the project gets when the choice isn't selected."
+        },
+        "name": {
+          "type": "string",
+          "description": "Label of the choice, its value when missing."
+        },
+        "short": {
+          "type": "string",
+          "description": "Label shown once the question is answered, its name when missing."
+        },
+        "true": {
+          "$ref": "#/definitions/Section",
+          "description": "What the project gets when the choice is selected."
+        },
+        "value": {
+          "type": "string",
+          "description": "Answer that the choice stands for."
+        },
+        "checked": {
+          "type": "boolean",
+          "description": "Selects the choice at first."
+        },
+        "checkedName": {
+          "type": "string",
+          "description": "Label shown while the choice is selected, its name when missing."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "description": "A choice of a checkbox question."
+    },
+    "Section": {
+      "type": "object",
+      "properties": {
+        "commands": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Commands that run in the project after the top-level commands, such as `npm run build:doc`."
+        },
+        "patch": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/JsonObject"
+          },
+          "description": "Changes to JSON files that can't hold markers, such as `package.json`, keyed by path: each one is a JSON Merge Patch (RFC 7386), in which `null` deletes a key and any other value sets it, merging objects. Its strings may hold placeholders."
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Question"
+          },
+          "description": "Child questions, asked right after their parent when this section applies, and otherwise answered without being asked: no for a confirm question, no choice for a select or checkbox question, and its default for an input question."
+        },
+        "remove": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Paths of the files and folders to delete, relative to the root of the project, such as `src/server/` or `.env`."
+        }
+      },
+      "additionalProperties": false,
+      "description": "What an answer changes in the project, applied when its confirm question gets the answer it stands for, or when its choice is selected, or not. The sections of child questions apply before their parent's."
+    },
+    "JsonObject": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/JsonValue"
+      },
+      "description": "A JSON object, such as the content of `package.json`."
+    },
+    "JsonValue": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "$ref": "#/definitions/JsonObject"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/JsonValue"
+          }
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "A JSON value, as `JSON.parse` returns it."
+    },
+    "ConfirmQuestion": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string",
+          "description": "Prompt that asks the question. Without it, the question is never asked, has no flag, and takes its default."
+        },
+        "name": {
+          "type": "string",
+          "description": "Identifier of the answer, unique among all the questions. It names the flag that answers the question, such as `--name my-lib`, or `--server` and `--no-server` for a confirm question.",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+        },
+        "default": {
+          "type": "boolean",
+          "description": "Default answer, `true` when missing, as in Inquirer."
+        },
+        "false": {
+          "$ref": "#/definitions/Section",
+          "description": "What the project gets when the answer is no."
+        },
+        "true": {
+          "$ref": "#/definitions/Section",
+          "description": "What the project gets when the answer is yes."
+        },
+        "type": {
+          "type": "string",
+          "const": "confirm"
+        }
+      },
+      "required": [
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "A yes or no question, asked with the `confirm` prompt. Its answer selects its `true` or `false` section, and keeps or removes the regions of the files between `part:name` markers."
+    },
+    "InputQuestion": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string",
+          "description": "Prompt that asks the question. Without it, the question is never asked, has no flag, and takes its default."
+        },
+        "name": {
+          "type": "string",
+          "description": "Identifier of the answer, unique among all the questions. It names the flag that answers the question, such as `--name my-lib`, or `--server` and `--no-server` for a confirm question.",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+        },
+        "default": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ],
+          "description": "Default answer, which may hold placeholders: `{{name}}` for the answer of an earlier input or select question, or one of the values that `create` finds itself: `{{folder}}`, the name of the project's folder, `{{origin.owner}}` and `{{origin.name}}`, the owner and name of the repository of the `origin` remote, `{{git.author}}`, the name and email address of Git's configuration, and `{{github.description}}`, the description of the repository on GitHub. A list gives fallbacks: the first one whose placeholders all have a value wins, and the default is empty when none does."
+        },
+        "pattern": {
+          "type": "string",
+          "description": "Regular expression that the answer must match, such as `^[a-z0-9-]+$`."
+        },
+        "patternError": {
+          "type": "string",
+          "description": "Message shown when the answer doesn't match `pattern`."
+        },
+        "prefill": {
+          "type": "string",
+          "enum": [
+            "editable",
+            "tab"
+          ],
+          "description": "How the prompt offers the default: `tab` fills it in when Tab is pressed, and `editable` fills it in at once, ready to edit."
+        },
+        "required": {
+          "type": "boolean",
+          "description": "Refuses an empty answer."
+        },
+        "type": {
+          "type": "string",
+          "const": "input"
+        }
+      },
+      "required": [
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "A question answered with text, asked with the `input` prompt. Its answer replaces each `{{name}}` placeholder of the files, and of the defaults of the questions after it."
+    },
+    "SelectQuestion": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string",
+          "description": "Prompt that asks the question. Without it, the question is never asked, has no flag, and takes its default."
+        },
+        "name": {
+          "type": "string",
+          "description": "Identifier of the answer, unique among all the questions. It names the flag that answers the question, such as `--name my-lib`, or `--server` and `--no-server` for a confirm question.",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Choice"
+          }
+        },
+        "default": {
+          "type": "string",
+          "description": "Value of the choice selected at first, the first choice that isn't disabled when missing."
+        },
+        "loop": {
+          "type": "boolean",
+          "description": "Moves from the last choice to the first one, and back, as the prompt does by default."
+        },
+        "pageSize": {
+          "type": "number",
+          "description": "Number of choices shown at once."
+        },
+        "type": {
+          "type": "string",
+          "const": "select"
+        }
+      },
+      "required": [
+        "choices",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "A question answered with one of its choices, asked with the `select` prompt. The value of the selected choice replaces each `{{name}}` placeholder of the files, and of the defaults of the questions after it."
+    },
+    "Choice": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string",
+          "description": "Text shown under the choices while this one is highlighted."
+        },
+        "disabled": {
+          "type": [
+            "boolean",
+            "string"
+          ],
+          "description": "Shows the choice without letting it be selected, along with the reason when it's a string."
+        },
+        "false": {
+          "$ref": "#/definitions/Section",
+          "description": "What the project gets when the choice isn't selected."
+        },
+        "name": {
+          "type": "string",
+          "description": "Label of the choice, its value when missing."
+        },
+        "short": {
+          "type": "string",
+          "description": "Label shown once the question is answered, its name when missing."
+        },
+        "true": {
+          "$ref": "#/definitions/Section",
+          "description": "What the project gets when the choice is selected."
+        },
+        "value": {
+          "type": "string",
+          "description": "Answer that the choice stands for."
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "additionalProperties": false,
+      "description": "A choice of a select or checkbox question."
+    }
+  },
+  "title": "@nevoland/create template"
+}

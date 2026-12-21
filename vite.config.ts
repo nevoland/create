@@ -1,84 +1,49 @@
 /// <reference types="vitest/config" />
 import { resolve } from "node:path";
 
-import preact from "@preact/preset-vite";
-import tailwindcss from "@tailwindcss/vite";
-import { defaultClientConditions, defineConfig } from "vite";
+import { defineConfig } from "vite";
 import moduleList from "vite-plugin-module-list";
 
-export default defineConfig(({ mode }) => ({
-  base: "/",
-  build: {
-    emptyOutDir: true,
-    outDir: resolve("public"),
-    reportCompressedSize: false,
-    rollupOptions: {
-      output: {
-        assetFileNames: "[hash].[ext]",
-        chunkFileNames: "[hash].js",
-        entryFileNames: "[hash].js",
-      },
-    },
-    sourcemap: true,
-  },
-  clearScreen: false,
-  define: {
-    "import.meta.env.SERVER_URL": JSON.stringify(process.env.SERVER_URL ?? ""),
-  },
+export default defineConfig({
   plugins: [
     moduleList({
-      mode: {
-        extension: "js",
-        language: "ts",
-        type: true,
-      },
+      mode: { extension: true, language: "ts", type: true },
       outputPath: resolve("lib/types.ts"),
       rootPath: resolve("lib/types"),
     }),
     moduleList({
-      mode: {
-        extension: "js",
-        language: "ts",
-      },
+      mode: { extension: true, language: "ts" },
       outputPath: resolve("lib/tools.ts"),
       rootPath: resolve("lib/tools"),
     }),
-    moduleList({
-      mode: {
-        extension: "js",
-        language: "ts",
-      },
-      outputPath: resolve("src/client/components.ts"),
-      rootPath: resolve("src/client/components"),
-    }),
-    moduleList({
-      mode: {
-        extension: "js",
-        language: "ts",
-      },
-      outputPath: resolve("src/client/tools.ts"),
-      rootPath: resolve("src/client/tools"),
-    }),
-    preact(),
-    tailwindcss(),
   ],
-  publicDir: resolve("src/public"),
-  resolve: {
-    conditions: [...defaultClientConditions, mode],
-  },
-  root: "src/client",
   test: {
     coverage: {
-      include: ["{lib,src}/**/*.{js,ts,tsx}"],
+      exclude: [
+        "lib/cli.ts",
+        "lib/main.ts",
+        "lib/tools.ts",
+        "lib/types.ts",
+        "lib/types/**",
+      ],
+      include: ["lib/**/*.ts"],
       reporter: ["text"],
       thresholds: {
-        // Raised by `npm test` whenever coverage improves, toward a goal of 80%
         autoUpdate: true,
-        branches: 0,
-        functions: 4.16,
-        lines: 0.9,
-        statements: 0.89,
+        branches: 93.54,
+        functions: 98.19,
+        lines: 98.39,
+        statements: 98.11,
       },
     },
+    // Git commands of the tests ignore the configuration of the machine, such as commit signing, and commit with this identity
+    env: {
+      GIT_AUTHOR_EMAIL: "test@example.com",
+      GIT_AUTHOR_NAME: "Test",
+      GIT_COMMITTER_EMAIL: "test@example.com",
+      GIT_COMMITTER_NAME: "Test",
+      GIT_CONFIG_GLOBAL: "/dev/null",
+      GIT_CONFIG_NOSYSTEM: "1",
+    },
   },
-}));
+});

@@ -1,49 +1,124 @@
-# Foundation
+# @nevoland/create
 
-🏛️ Base repository for building JavaScript apps or libraries.
+🏗️ Create a project from the foundation template, or finish setting up a repository made from it.
 
-<!-- Delete start -->
+[Foundation](https://github.com/nevoland/foundation) is a template for JavaScript libraries and applications. `npm init @nevoland` creates a project from it: it asks what the project is, such as its name and whether it has a client or a server, then removes the parts it doesn't need, replaces the template's names with the project's, and commits the result, keeping the template as a `foundation` remote so that the project can merge its later changes. It also finishes setting up a repository made from the template on GitHub.
 
-> To use this template, clone this repository and rename all "Foundation" instances to the name of your project. To publish it as a package, follow [Repository setup](CONTRIBUTING.md#repository-setup).
+## Usage
 
-Built with [Vite](https://vitejs.dev), [Vitest](https://vitest.dev), [TypeScript](https://www.typescriptlang.org), [Oxlint](https://oxc.rs/docs/guide/usage/linter), [Oxfmt](https://oxc.rs/docs/guide/usage/formatter), [Tailwind](https://tailwindcss.com), [Typedoc](https://typedoc.org), [NVM](https://github.com/nvm-sh/nvm), and [Setup GitHub](https://github.com/nevoland/setup-github).
+To create a project in a new folder, run:
 
-<!-- Delete end -->
-
-The demo is published on GitHub Pages at `https://<owner>.github.io/<repo>/`.
-
-## Library
-
-- List the main features of the library
-- Explain how it distinguishes from other libraries
-
-Install [the package](https://www.npmjs.com/package/foundation) with `npm install foundation`, and import everything from its main entry point, an ES module, as described in its [documentation](doc/README.md):
-
-```js
-import { add } from "foundation";
+```bash
+npm init @nevoland my-project
 ```
 
-## Application
+It clones the template into `my-project`, with its remote named `foundation`, and asks its questions. Then it sets up the files, runs the commands of the template, such as `npm install`, and commits the result as `chore: set up <name> from foundation`, on the `main` branch, which has no upstream, so that nothing gets pushed to the template by mistake. Last, it offers to create the GitHub repository of the project with the [GitHub CLI](https://cli.github.com), and to apply the rulesets and settings of its `.github` folder with `npm run setup:github`.
 
-After the [setup](CONTRIBUTING.md#setup), build the application with `npm run build:app`, then serve it with `npm start`, which reads each of these environment variables from the environment, else from the file at `ENV_PATH`, else from `.env`:
+To finish setting up a repository made with "Use this template" on GitHub, run it without a folder in a clone of the repository, with no changes left to commit:
 
-- `CORS_ORIGINS`: Comma-separated origins allowed to call the server from another origin, for example `https://<owner>.github.io`. Unset by default, which allows the same origin only.
-- `ENV_PATH`: Path to an optional environment file.
-- `HOSTNAME`: Address that the server listens on. Empty by default, which listens on every address.
-- `LOG_LEVEL`: One of the [supported levels](https://github.com/pinojs/pino/blob/main/docs/api.md#loggerlevels-object), or `silent` to disable logging. `info` by default.
-- `NODE_ENV`: `production` in `.env`, to serve the built application of `public/`. Any other value serves the application from its sources through Vite, with hot module reload and pretty-printed logs, as `npm run dev` does.
-- `PORT`: Port that the server listens on, `8080` in `.env`.
-- `SERVER_URL`: Address of the server called by the application, without trailing slash, read when building the application or starting the development server. Empty by default, which calls the same origin.
+```bash
+npm init @nevoland
+```
+
+It adds the `foundation` remote and fetches it, then joins the template's history to the project's, so that `git merge foundation/main` brings the template's later changes: the setup's commit merges the template's commit whose files are those of the project's first commit, keeping the project's files. When no commit of the template matches, it asks which one to join, or leaves the histories apart. A fork of the template already shares its history. Last, it offers to push the setup's commit.
+
+In a clone of the template itself, whose `origin` remote points to the template, it asks for a confirmation, then renames `origin` to `foundation`, as for a new folder.
+
+Each question can also be answered with an option after `--`, and `--yes` takes the default answer of the others, so that it runs without asking anything:
+
+```bash
+npm init @nevoland my-project -- --name my-project --no-client --yes
+```
+
+Without a terminal, such as in a workflow, a question that no option answers is an error, unless `--yes` is given. The answers are saved in `.github/foundation.json`. `npm init @nevoland -- --help` prints a summary of the usage, along with the options of the questions in a folder that holds a template, and `npm init @nevoland -- --version` the version.
+
+### Options
+
+- `--<question> <answer>`: Answers the question named `<question>`, such as `--name my-project`. A select question takes the value of a choice, and a checkbox question values separated by commas.
+- `--<question>`, `--no-<question>`: Answers a yes or no question.
+- `--yes`, `-y`: Takes the default answer of each question that no option answers, and confirms setting up a clone of the template itself. It doesn't accept the offers that follow the commit.
+- `--no-commit`: Leaves the changes uncommitted, for review. In a repository made from the template, the next commit then joins the histories.
+- `--from <address>`: Clones another template, instead of `https://github.com/nevoland/foundation.git`, or compares the `origin` remote with it to tell a clone of the template.
+- `--ref <branch or tag>`: Clones this branch or tag of the template, instead of its default branch.
+
+## Templates
+
+`create` works with any Git repository that holds a `template.json` file at its root. This manifest lists the questions, in the format of [Inquirer](https://github.com/SBoudrias/Inquirer.js)'s question objects, and what each answer changes in the project:
+
+```json
+{
+  "$schema": "https://cdn.jsdelivr.net/npm/@nevoland/create@1/schemas/template.json",
+  "questions": [
+    {
+      "type": "input",
+      "name": "name",
+      "message": "Name of the project?",
+      "default": ["{{origin.name}}", "{{folder}}"],
+      "pattern": "^[a-z0-9-]+$",
+      "patternError": "Lower case letters, digits and dashes only"
+    },
+    {
+      "type": "confirm",
+      "name": "server",
+      "message": "Does it have a server?",
+      "false": {
+        "remove": ["src/server/"],
+        "patch": { "package.json": { "scripts": { "start": null } } }
+      }
+    },
+    {
+      "type": "confirm",
+      "name": "template",
+      "default": false,
+      "false": { "remove": ["template.json"] }
+    }
+  ],
+  "commands": ["npm install"]
+}
+```
+
+Its JSON Schema, generated from the types of this package, lets editors complete and check it: `https://cdn.jsdelivr.net/npm/@nevoland/create@1/schemas/template.json`.
+
+### Questions
+
+Each question has a `type`, which names the prompt of [`@inquirer/prompts`](https://www.npmjs.com/package/@inquirer/prompts) that asks it, a `name`, which identifies its answer and its option, and a `message`, which asks it. The other keys are the options of its prompt:
+
+- `input`: Answered with text. `default` may hold placeholders: `{{<name>}}` for the answer of an earlier input or select question, and the values that `create` finds itself: `{{folder}}`, the name of the project's folder, `{{origin.owner}}` and `{{origin.name}}`, the owner and name of the repository of the `origin` remote, `{{git.author}}`, the name and email address of Git's configuration, and `{{github.description}}`, the description of the repository on GitHub. A list of defaults gives fallbacks: the first one whose placeholders all have a value wins. `pattern`, a regular expression, refuses the answers that it doesn't match, with `patternError` as message, and `required` refuses an empty answer. `prefill` sets how the default shows.
+- `confirm`: Answered with yes or no, `default` being yes unless set to `false`.
+- `select`: Answered with the `value` of one of its `choices`, each with an optional `name`, `description`, `short` and `disabled`. `default` is the value selected at first, the first choice that isn't disabled when missing.
+- `checkbox`: Answered with the values of any number of its `choices`, those with `checked` selected at first. `required` refuses an answer without any choice.
+
+The questions are asked in order. A question without a `message` is never asked and has no option: it takes its default, such as the `template` question above, which removes the files of the template from projects while the template itself keeps them.
+
+### Sections
+
+A confirm question can have a `true` and a `false` section, which apply when it gets that answer, and so can the choices of select and checkbox questions, for when they're selected or not. A section can hold:
+
+- `remove`: Paths of the files and folders to delete, relative to the root of the project, such as `.env` or `src/server/`.
+- `patch`: Changes to JSON files, such as `package.json`, keyed by path. Each one is a [JSON Merge Patch](https://www.rfc-editor.org/rfc/rfc7386): `null` deletes a key, any other value sets it, and objects merge the same way. The keys of the file keep their order, even one that a section deletes and a later section sets again, such as a `dev` script that changes with the parts of the project, and new keys come after them. The patched file is written with an indentation of 2 spaces, which a formatter run by the commands can change.
+- `commands`: Commands to run in the project, such as `npm run build:doc`, after the `commands` at the root of the manifest.
+- `questions`: Child questions, asked right after their parent when the section applies. Otherwise, they aren't asked and their options are ignored: a confirm question gets no, a select or checkbox question no choice, and an input question its default, so that their own sections still apply.
+
+The sections apply in the order of the questions, those of child questions before their parent's.
+
+### Markers
+
+The answers of the confirm questions keep or remove regions of the files, between a line that opens it, `part:<name>`, and a line that closes it, `/part:<name>`, alone in a comment: an HTML comment, such as `<!-- part:server -->`, a line comment starting with `//` or `#`, or a block comment of CSS or JSX, closed on the same line. A region stays when the question named `<name>` gets yes, or no for `part:!<name>`. Regions can nest, and their marker lines are always removed. Since the template holds every region at once, a region removed along with its question's answer must leave valid code, such as an import on its own line of a multi-line import.
+
+### Placeholders
+
+The answers of the input and select questions replace their placeholders in the text files that Git tracks, such as `{{name}}` in `"name": "{{name}}"`, and so do the strings of patches. Their values are escaped as in a JSON string in JavaScript, TypeScript and JSON files, so a placeholder there must sit inside a string, such as `{"{{title}}"}` in JSX, and as text in HTML, SVG and XML files. The expressions of GitHub workflows, such as `${{ github.ref }}`, stay as they are.
+
+Before changing any file, `create` checks that the paths of the `remove` lists exist, that the patched files exist and hold strict JSON, and that no placeholder or marker is left, such as a misspelled `{{titel}}`. A file that a section removes drops the patches that other sections make to it, since the sections of independent answers can meet on a file, such as the ruleset of a demo, patched when the project publishes no package and removed when it has no application.
 
 ## Repository variables
 
-The workflows read these variables:
+The workflows of this repository read these variables:
 
 - `BOT_CLIENT_ID`: Client identifier of the `<owner>` GitHub App, stored with its `BOT_PRIVATE_KEY` secret by `setup-github --bots` (see [Bots](https://github.com/nevoland/setup-github#bots)). Without it, Dependabot updates don't merge on their own, "Update Node" doesn't run, and releases use the workflow's token.
-- `PACKAGE_REGISTRY`: Address of the registry that releases publish the package to: `https://registry.npmjs.org` for npm, or `https://npm.pkg.github.com` for GitHub Packages, which needs the package name scoped to the owner (`@<owner>/<name>`). Unset by default, which turns [releases](CONTRIBUTING.md#automatic-release) off. Releases to npm also need the `NPM_TOKEN` secret, unless "Publish release" is a trusted publisher of the package (see [Repository setup](CONTRIBUTING.md#repository-setup)).
-- `SERVER_URL`: Address of the server that the demo calls. Unset by default, which calls `http://localhost:8080`. A manual run of "Publish demo" can override it with its `SERVER_URL` input.
+- `PACKAGE_REGISTRY`: Address of the registry that releases publish the package to: `https://registry.npmjs.org`. Without it, [releases](CONTRIBUTING.md#automatic-release) are off. Releases also need the `NPM_TOKEN` secret, unless "Publish release" is a trusted publisher of the package (see [Repository setup](CONTRIBUTING.md#repository-setup)).
 
-Set `PACKAGE_REGISTRY` and `SERVER_URL` in the [`variables`](https://github.com/nevoland/setup-github#repository-settings) of `.github/repository-settings.json`, then run `npm run setup:github`: it deletes the repository variables that the file doesn't list, apart from the credentials of bots.
+`.github/repository-settings.json` sets `PACKAGE_REGISTRY` in its [`variables`](https://github.com/nevoland/setup-github#repository-settings): `npm run setup:github` deletes the repository variables that the file doesn't list, apart from the credentials of bots.
 
 ## Contributing
 
