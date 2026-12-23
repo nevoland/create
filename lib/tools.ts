@@ -23,6 +23,7 @@ export { offerNextSteps } from "./tools/offerNextSteps.ts";
 export { parseGlobalOptions } from "./tools/parseGlobalOptions.ts";
 export { parseQuestionOptions } from "./tools/parseQuestionOptions.ts";
 export { parseRepository } from "./tools/parseRepository.ts";
+export { readAnswerFile } from "./tools/readAnswerFile.ts";
 export { readManifest } from "./tools/readManifest.ts";
 export { readVersion } from "./tools/readVersion.ts";
 export { runCommand } from "./tools/runCommand.ts";

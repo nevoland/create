@@ -131,6 +131,82 @@ test("takes the answers of the flags, values separated by commas for a checkbox 
   ).rejects.toThrow('--tools: "c" is none of "a", "b".');
 });
 
+test("takes the answers of the file of --answers for the questions with a message that no flag answers", async () => {
+  const { lineList, reporter } = createRecordingReporter();
+  const { ask, askedList } = createScriptedAsk(["Asked"]);
+  expect(
+    await collectAnswerMap(TEMPLATE_MANIFEST.questions, {
+      ask,
+      contextValue,
+      fileAnswerMap: {
+        client: false,
+        name: "from-file",
+        owner: "file-owner",
+        server: true,
+        template: true,
+      },
+      flagMap: { owner: "flag-owner" },
+      reporter,
+    }),
+  ).toEqual({
+    client: false,
+    name: "from-file",
+    owner: "flag-owner",
+    server: false,
+    template: false,
+    title: "Asked",
+  });
+  expect(askedList.map(({ question }) => question.name)).toEqual(["title"]);
+  expect(lineList).toEqual([]);
+});
+
+test("rejects the answers of the file of --answers that don't fit their question, and warns about those that no question takes", async () => {
+  const { lineList, reporter } = createRecordingReporter();
+  await expect(
+    collectAnswerMap(TEMPLATE_MANIFEST.questions, {
+      contextValue,
+      fileAnswerMap: { name: "My lib" },
+      flagMap: {},
+      reporter,
+      yes: true,
+    }),
+  ).rejects.toThrow(
+    '--answers: the answer of "name" doesn\'t fit: Lower case letters, digits and dashes only',
+  );
+  await expect(
+    collectAnswerMap(TEMPLATE_MANIFEST.questions, {
+      contextValue,
+      fileAnswerMap: { client: "yes" },
+      flagMap: {},
+      reporter,
+      yes: true,
+    }),
+  ).rejects.toThrow(
+    '--answers: the answer of "client" doesn\'t fit: Expects yes or no.',
+  );
+  expect(lineList).toEqual([]);
+  expect(
+    await collectAnswerMap(TEMPLATE_MANIFEST.questions, {
+      contextValue,
+      fileAnswerMap: { fancy: true, name: "lib" },
+      flagMap: {},
+      reporter,
+      yes: true,
+    }),
+  ).toMatchObject({ name: "lib" });
+  await collectAnswerMap(TEMPLATE_MANIFEST.questions, {
+    contextValue,
+    fileAnswerMap: { fancy: true, kind: "a" },
+    flagMap: {},
+    reporter,
+    yes: true,
+  });
+  expect(lineList).toEqual([
+    'warn: --answers: "fancy" is ignored: the template has no such question.',
+    'warn: --answers: "fancy", "kind" are ignored: the template has no such questions.',
+  ]);
+});
+
 test("takes the default answers with yes, unless one doesn't fit", async () => {
   const { reporter } = createRecordingReporter();
   expect(

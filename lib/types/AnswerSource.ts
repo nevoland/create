@@ -1,3 +1,4 @@
+import type { AnswerMap } from "./AnswerMap.ts";
 import type { Ask } from "./Ask.ts";
 import type { Reporter } from "./Reporter.ts";
 
@@ -13,6 +14,10 @@ export interface AnswerSource {
    * Value of a placeholder that isn't the answer of a question, such as `folder`, or `undefined` when it has none.
    */
   contextValue: (name: string) => string | undefined;
+  /**
+   * Answers of the file given with `--answers`, keyed by question name, for the questions with a message that no flag answers.
+   */
+  fileAnswerMap?: Readonly<AnswerMap>;
   /**
    * Answers given as flags, keyed by question name: text for input and select questions, values separated by commas for checkbox questions, and yes or no for confirm questions.
    */

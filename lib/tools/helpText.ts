@@ -84,6 +84,12 @@ ${[
   optionLine("--<question> <answer>", "Answers a question of the template"),
   optionLine("--[no-]<question>", "Answers a yes or no question"),
   optionLine(
+    "--answers <file>",
+    "Takes the answers of a file such as the\n" +
+      `${" ".repeat(OPTION_WIDTH + 2)}.github/${TEMPLATE_REMOTE}.json of another project, for the\n` +
+      `${" ".repeat(OPTION_WIDTH + 2)}questions that no option answers`,
+  ),
+  optionLine(
     "-y, --yes",
     "Takes the default answer of each question that no\n" +
       `${" ".repeat(OPTION_WIDTH + 2)}option answers, and confirms setting up a clone of\n` +
