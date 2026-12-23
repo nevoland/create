@@ -14,7 +14,7 @@ export interface ProjectOptions {
    */
   cwd: string;
   /**
-   * Folder of the new project, relative to `cwd`, where the template is cloned. Without it, `create` sets up the repository that holds `cwd`.
+   * Folder of the new project, relative to `cwd`, where the template is cloned. Without it, `create` sets up the repository that holds `cwd` when it's made from the template, and elsewhere asks for the name of the project, which names its folder.
    */
   directory?: string;
   /**
@@ -30,4 +30,8 @@ export interface ProjectOptions {
    */
   ref?: string;
   reporter: Reporter;
+  /**
+   * Whether `--yes` is given, known before the options of the template are read, so that the name of a new project, which has no default, isn't asked.
+   */
+  yes?: boolean;
 }

@@ -4,7 +4,7 @@ import { OPTION_MAP } from "../constants.ts";
 import type { GlobalOptions } from "../types.ts";
 
 /**
- * Returns the options of the command line that `create` reads before the template: the folder of the new project, its first argument unless it's an option, the template's address and branch or tag, `--help` and `--version`. Options that it doesn't know, which answer the questions of the template, are left for `parseQuestionOptions`, which also tells their errors.
+ * Returns the options of the command line that `create` reads before the template: the folder of the new project, its first argument unless it's an option, the template's address and branch or tag, `--yes`, `--help` and `--version`. Options that it doesn't know, which answer the questions of the template, are left for `parseQuestionOptions`, which also tells their errors.
  */
 export function parseGlobalOptions(
   argumentList: readonly string[],
@@ -26,5 +26,6 @@ export function parseGlobalOptions(
     optionList,
     ref: typeof values.ref === "string" ? values.ref : undefined,
     version: values.version === true,
+    yes: values.yes === true,
   };
 }
