@@ -9,6 +9,12 @@ test("points to the schema of the installed major version", () => {
   );
 });
 
+test("shows the folder as optional, its name being asked without it", () => {
+  const text = helpText("1.0.0");
+  expect(text).toContain("npm init @nevoland [<folder>] [-- <options>]");
+  expect(text).toContain("Elsewhere, the name of the project is asked");
+});
+
 test("describes the options of create", () => {
   const text = helpText("1.0.0");
   [

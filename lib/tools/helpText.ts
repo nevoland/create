@@ -55,17 +55,21 @@ Creates a project from the ${TEMPLATE_REMOTE} template, or finishes setting up a
 repository made from it, such as with "Use this template" on GitHub.
 
 Usage:
-  npm init @nevoland <folder> [-- <options>]
-  npm init @nevoland [-- <options>]
+  npm init @nevoland [<folder>] [-- <options>]
 
 With a folder, the template is cloned there, with its remote named
-${TEMPLATE_REMOTE}, and the project starts on the main branch. Without one, the
-repository of the current folder is set up:
-  - A repository made from the template gets the ${TEMPLATE_REMOTE} remote, and
-    the template's history, joined at the commit that has the files of its
-    first commit, with the setup's commit
-  - A clone of the template itself, once confirmed, gets its origin remote
-    renamed to ${TEMPLATE_REMOTE}
+${TEMPLATE_REMOTE}, and the project starts on the main branch. The name of the folder
+answers the name question of the template when it fits, unless --name or
+--answers answers it. Without a folder:
+  - In a repository made from the template, whose root holds its
+    template.json, that repository is set up:
+    - A clone of the template itself, once confirmed, gets its origin remote
+      renamed to ${TEMPLATE_REMOTE}
+    - Another repository gets the ${TEMPLATE_REMOTE} remote, and the template's
+      history, joined at the commit that has the files of its first commit,
+      with the setup's commit
+  - Elsewhere, the name of the project is asked, and the template is cloned
+    into a folder of that name, as if it had been given
 
 Then create:
   1. Asks the questions of the template's template.json, which options can

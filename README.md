@@ -6,15 +6,23 @@
 
 ## Usage
 
-To create a project in a new folder, run:
+To create a project, run:
+
+```bash
+npm init @nevoland
+```
+
+It asks for the name of the project, then clones the template into a folder of that name, with its remote named `foundation`, and asks the questions of the template. Then it sets up the files, runs the commands of the template, such as `npm install`, and commits the result as `chore: set up <name> from foundation`, on the `main` branch, which has no upstream, so that nothing gets pushed to the template by mistake. Last, it offers to create the GitHub repository of the project with the [GitHub CLI](https://cli.github.com), and to apply the rulesets and settings of its `.github` folder with `npm run setup:github`.
+
+To skip the first question, give the folder, such as `.` for the current folder when it's empty:
 
 ```bash
 npm init @nevoland my-project
 ```
 
-It clones the template into `my-project`, with its remote named `foundation`, and asks its questions. Then it sets up the files, runs the commands of the template, such as `npm install`, and commits the result as `chore: set up <name> from foundation`, on the `main` branch, which has no upstream, so that nothing gets pushed to the template by mistake. Last, it offers to create the GitHub repository of the project with the [GitHub CLI](https://cli.github.com), and to apply the rulesets and settings of its `.github` folder with `npm run setup:github`.
+The name of the folder, asked or given, answers the `name` question of the template when it fits, unless an option or `--answers` answers it, so that the name isn't asked twice. Otherwise, the question is asked, with the name of the folder as default.
 
-To finish setting up a repository made with "Use this template" on GitHub, run it without a folder in a clone of the repository, with no changes left to commit:
+To finish setting up a repository made with "Use this template" on GitHub, run it without a folder in a clone of the repository, which `create` tells by the `template.json` file at its root, with no changes left to commit:
 
 ```bash
 npm init @nevoland
@@ -27,23 +35,23 @@ In a clone of the template itself, whose `origin` remote points to the template,
 Each question can also be answered with an option after `--`, and `--yes` takes the default answer of the others, so that it runs without asking anything:
 
 ```bash
-npm init @nevoland my-project -- --name my-project --no-client --yes
+npm init @nevoland my-project -- --no-client --yes
 ```
 
-The answers are saved in `.github/foundation.json`. `--answers` takes those of such a file, for example to set up another project the same way, with options for the answers that differ:
+The answers are saved in `.github/foundation.json`. `--answers` takes those of such a file, for example to set up another project the same way, with options for the answers that differ, such as the name, which the file gives otherwise:
 
 ```bash
 npm init @nevoland my-copy -- --answers my-project/.github/foundation.json --name my-copy
 ```
 
-Without a terminal, such as in a workflow, a question that neither an option nor `--answers` answers is an error, unless `--yes` is given. `npm init @nevoland -- --help` prints a summary of the usage, along with the options of the questions in a folder that holds a template, and `npm init @nevoland -- --version` the version.
+Without a terminal, such as in a workflow, a question that neither an option nor `--answers` answers is an error, unless `--yes` is given. Outside a repository made from the template, the folder has to be given too, even with `--yes`, since the name of the project has no default. `npm init @nevoland -- --help` prints a summary of the usage, along with the options of the questions in a folder that holds a template, and `npm init @nevoland -- --version` the version.
 
 ### Options
 
 - `--<question> <answer>`: Answers the question named `<question>`, such as `--name my-project`. A select question takes the value of a choice, and a checkbox question values separated by commas.
 - `--<question>`, `--no-<question>`: Answers a yes or no question.
 - `--answers <file>`: Takes the answers of a file in the format of `.github/foundation.json`, such as the one of another project, for the questions that no option answers. It leaves out the questions without a `message`, which keep their default, and the questions that don't apply, and warns about the answers of questions that the template doesn't have.
-- `--yes`, `-y`: Takes the default answer of each question that no option answers, and confirms setting up a clone of the template itself. It doesn't accept the offers that follow the commit.
+- `--yes`, `-y`: Takes the default answer of each question that no option answers, and confirms setting up a clone of the template itself. It doesn't accept the offers that follow the commit. Outside a repository made from the template, it needs the folder of the project, whose name has no default.
 - `--no-commit`: Leaves the changes uncommitted, for review. In a repository made from the template, the next commit then joins the histories.
 - `--from <address>`: Clones another template, instead of `https://github.com/nevoland/foundation.git`, or compares the `origin` remote with it to tell a clone of the template.
 - `--ref <branch or tag>`: Clones this branch or tag of the template, instead of its default branch.
@@ -95,7 +103,7 @@ Each question has a `type`, which names the prompt of [`@inquirer/prompts`](http
 - `select`: Answered with the `value` of one of its `choices`, each with an optional `name`, `description`, `short` and `disabled`. `default` is the value selected at first, the first choice that isn't disabled when missing.
 - `checkbox`: Answered with the values of any number of its `choices`, those with `checked` selected at first. `required` refuses an answer without any choice.
 
-The questions are asked in order. A question without a `message` is never asked, has no option and ignores `--answers`: it takes its default, such as the `template` question above, which removes the files of the template from projects while the template itself keeps them.
+The questions are asked in order. A question without a `message` is never asked, has no option and ignores `--answers`: it takes its default, such as the `template` question above, which removes the files of the template from projects while the template itself keeps them. A question named `name`, with a `message`, takes the name of the folder of a new project when it fits, unless an option or `--answers` answers it (see [Usage](#usage)).
 
 ### Sections
 

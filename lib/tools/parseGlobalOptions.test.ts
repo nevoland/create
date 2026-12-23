@@ -31,6 +31,7 @@ test("takes the folder from the first argument, and the options of create from t
     ],
     ref: "v1.0.0",
     version: false,
+    yes: true,
   });
 });
 
@@ -46,11 +47,16 @@ test("finds no folder when the first argument is an option", () => {
     optionList: [],
     ref: undefined,
     version: false,
+    yes: false,
   });
 });
 
-test("reads --help and --version", () => {
+test("reads --help, --version and --yes", () => {
   expect(parseGlobalOptions(["-h"]).help).toBe(true);
   expect(parseGlobalOptions(["my-lib", "--help"]).help).toBe(true);
   expect(parseGlobalOptions(["--version"]).version).toBe(true);
+  expect(parseGlobalOptions(["-y"]).yes).toBe(true);
+  expect(parseGlobalOptions(["my-lib", "--name", "lib", "--yes"]).yes).toBe(
+    true,
+  );
 });

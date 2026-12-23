@@ -39,6 +39,7 @@ if (options.help) {
       optionList: options.optionList,
       ref: options.ref,
       reporter: createReporter(),
+      yes: options.yes,
     });
   } catch (error) {
     if (error instanceof Error && error.name === "ExitPromptError") {

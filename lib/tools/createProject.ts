@@ -3,6 +3,7 @@ import { basename, dirname, join, resolve } from "node:path";
 
 import {
   ANSWER_FILE_PATH,
+  MANIFEST_PATH,
   TEMPLATE_REMOTE,
   TEMPLATE_URL,
 } from "../constants.ts";
@@ -14,6 +15,7 @@ import type {
   QuestionOptions,
   Reporter,
 } from "../types.ts";
+import { answerProblem } from "./answerProblem.ts";
 import { applyAnswers } from "./applyAnswers.ts";
 import { collectAnswerMap } from "./collectAnswerMap.ts";
 import { createContextValue } from "./createContextValue.ts";
@@ -113,7 +115,7 @@ async function setUp(
 }
 
 /**
- * Clones the template into the folder of the new project, then asks the questions. Deletes the clone when that fails, such as when the questions are cancelled, leaving the folder as it was.
+ * Clones the template into the folder of the new project, then asks the questions, the name of the folder answering the template's `name` question as `--name` would, when it fits it and neither `--name` nor the file of `--answers` answers it. Deletes the clone when that fails, such as when the questions are cancelled, leaving the folder as it was: missing, or empty.
  */
 async function prepareClone(
   directory: string,
@@ -143,26 +145,77 @@ async function prepareClone(
       optionList,
       manifest.questions,
     );
+    const fileAnswerMap =
+      questionOptions.answers === undefined
+        ? undefined
+        : await readAnswerFile(questionOptions.answers, cwd);
+    const folderName = basename(root);
+    const nameQuestion = manifest.questions.find(
+      ({ message, name }) => name === "name" && message !== undefined,
+    );
+    const folderAnswersName =
+      nameQuestion !== undefined &&
+      questionOptions.flagMap.name === undefined &&
+      fileAnswerMap?.name === undefined &&
+      answerProblem(nameQuestion, folderName) === undefined;
     const answerMap = await collectAnswerMap(manifest.questions, {
       ask,
       contextValue: createContextValue(root),
-      fileAnswerMap:
-        questionOptions.answers === undefined
-          ? undefined
-          : await readAnswerFile(questionOptions.answers, cwd),
-      flagMap: questionOptions.flagMap,
+      fileAnswerMap,
+      flagMap: folderAnswersName
+        ? { ...questionOptions.flagMap, name: folderName }
+        : questionOptions.flagMap,
       reporter,
       yes: questionOptions.yes,
     });
     switchToMainBranch(root, true);
     return { answerMap, manifest, questionOptions, root };
   } catch (error) {
-    await rm(root, { force: true, recursive: true });
-    if (entryList !== undefined) {
-      await mkdir(root);
-    }
+    // Empties a folder that existed, such as the current one, rather than recreating it: a terminal in it would be left in a deleted folder
+    const pathList =
+      entryList === undefined
+        ? [root]
+        : (await readdir(root)).map((entry) => join(root, entry));
+    await Promise.all(
+      pathList.map((path) => rm(path, { force: true, recursive: true })),
+    );
     throw error;
   }
+}
+
+/**
+ * Asks for the name of the new project, which names its folder, relative to `cwd`, and asks again while that folder exists and isn't empty. Throws without `ask` or with `yes`, since the name has no default.
+ */
+async function askDirectory(options: ProjectOptions): Promise<string> {
+  const { ask, cwd, reporter, yes = false } = options;
+  if (ask === undefined || yes) {
+    throw new Error(
+      `${cwd} isn't in a repository made from the template, and ${yes ? "with --yes" : "without a terminal"}, the name of a new project isn't asked: pass its folder, as in npm init @nevoland my-project.`,
+    );
+  }
+  const directory = String(
+    await ask(
+      {
+        message: "Name of the project?",
+        name: "directory",
+        pattern: "^\\S(?:.*\\S)?$",
+        patternError: "No spaces around the name",
+        required: true,
+        type: "input",
+      },
+      "",
+    ),
+  );
+  const entryList = await readdir(resolve(cwd, directory)).catch(
+    () => undefined,
+  );
+  if (entryList !== undefined && entryList.length > 0) {
+    reporter.warn(
+      `${directory} already exists and isn't empty: choose another name.`,
+    );
+    return askDirectory(options);
+  }
+  return directory;
 }
 
 /**
@@ -194,31 +247,18 @@ async function confirmTemplateClone(
 }
 
 /**
- * Checks the repository that holds `cwd`, asks the questions, then prepares its history: a clone of the template itself gets its `origin` remote renamed to `foundation`, and another repository gets the `foundation` remote, when missing, and the template's history. Returns `undefined` when setting up a clone of the template is declined.
+ * Checks the repository at `root`, made from the template, asks the questions, then prepares its history: a clone of the template itself gets its `origin` remote renamed to `foundation`, and another repository gets the `foundation` remote, when missing, and the template's history. Returns `undefined` when setting up a clone of the template is declined.
  */
-async function prepareRepository({
-  ask,
-  cwd,
-  from = TEMPLATE_URL,
-  optionList,
-  reporter,
-}: ProjectOptions): Promise<Preparation | undefined> {
-  const root = (() => {
-    try {
-      return runGit(cwd, ["rev-parse", "--show-toplevel"]);
-    } catch (error) {
-      throw new Error(
-        `${cwd} isn't in a Git repository: pass the folder of a new project to create it from the template.`,
-        { cause: error },
-      );
-    }
-  })();
+async function prepareRepository(
+  root: string,
+  { ask, cwd, from = TEMPLATE_URL, optionList, reporter }: ProjectOptions,
+): Promise<Preparation | undefined> {
   const answerFile = await stat(join(root, ANSWER_FILE_PATH)).catch(
     () => undefined,
   );
   if (answerFile !== undefined) {
     throw new Error(
-      `${root} is already set up from the template, with the answers in ${ANSWER_FILE_PATH}.`,
+      `${root} is already set up from the template, with the answers in ${ANSWER_FILE_PATH}: pass the folder of a new project to create one.`,
     );
   }
   const manifest = await readManifest(root);
@@ -276,17 +316,38 @@ async function prepareRepository({
 }
 
 /**
+ * Returns the root of the Git repository that holds `cwd` when it's made from the template, as the template's manifest or the answers of its setup at that root tell, or else `undefined`.
+ */
+async function rootToSetUp(cwd: string): Promise<string | undefined> {
+  const root = runCommand("git", ["rev-parse", "--show-toplevel"], cwd);
+  if (root === undefined) {
+    return undefined;
+  }
+  const foundList = await Promise.all(
+    [MANIFEST_PATH, ANSWER_FILE_PATH].map((path) =>
+      stat(join(root, path)).then(
+        () => true,
+        () => false,
+      ),
+    ),
+  );
+  return foundList.includes(true) ? root : undefined;
+}
+
+/**
  * Creates a project from the template, or finishes setting up a repository made from it.
  *
- * With `directory`, the template is cloned there, its remote named `foundation`, on the `main` branch without upstream. Without it, the repository that holds `cwd` is set up: a clone of the template itself, once confirmed, gets its `origin` remote renamed to `foundation`, and another repository, such as one made with "Use this template" on GitHub, gets the `foundation` remote and the template's history.
+ * With `directory`, the template is cloned there, its remote named `foundation`, on the `main` branch without upstream. Without it, the repository that holds `cwd` is set up when it's made from the template, its root holding the template's manifest: a clone of the template itself, once confirmed, gets its `origin` remote renamed to `foundation`, and another repository, such as one made with "Use this template" on GitHub, gets the `foundation` remote and the template's history. A repository already set up, its root holding the answers, is refused. Elsewhere, `ask` asks for the name of the project, and the template is cloned into a folder of that name.
  *
- * The questions of the template's manifest come first, before any change, answered by the flags of `optionList`, by the file of its `--answers` option, or asked with `ask`. Then the files are set up for the answers, which `.github/foundation.json` saves, the commands of the template run, and the result is committed, unless `--no-commit` is given. Last, `ask` offers to publish the project and apply the settings of its `.github` folder to GitHub, and the steps left are listed.
+ * The questions of the template's manifest come first, before any change, answered by the flags of `optionList`, by the file of its `--answers` option, or asked with `ask`. In a clone, the name of the folder answers the `name` question when it fits and neither does. Then the files are set up for the answers, which `.github/foundation.json` saves, the commands of the template run, and the result is committed, unless `--no-commit` is given. Last, `ask` offers to publish the project and apply the settings of its `.github` folder to GitHub, and the steps left are listed.
  */
 export async function createProject(options: ProjectOptions): Promise<void> {
+  const { cwd, directory } = options;
+  const root = directory === undefined ? await rootToSetUp(cwd) : undefined;
   const preparation =
-    options.directory === undefined
-      ? await prepareRepository(options)
-      : await prepareClone(options.directory, options);
+    root === undefined
+      ? await prepareClone(directory ?? (await askDirectory(options)), options)
+      : await prepareRepository(root, options);
   if (preparation !== undefined) {
     await setUp(preparation, options);
   }

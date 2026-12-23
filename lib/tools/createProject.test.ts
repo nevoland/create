@@ -169,7 +169,7 @@ test("takes the answers of --answers when setting up a repository made from the 
   });
 });
 
-test("asks the questions in the terminal, and runs the commands of the selected sections", async () => {
+test("asks the questions in the terminal, the name when the folder's doesn't fit, and runs the commands of the selected sections", async () => {
   const { template } = await createTemplate();
   const cwd = await createTempDirectory({});
   const { reporter } = createRecordingReporter();
@@ -184,7 +184,7 @@ test("asks the questions in the terminal, and runs the commands of the selected 
   await createProject({
     ask,
     cwd,
-    directory: "app",
+    directory: "App",
     from: template,
     optionList: [],
     reporter,
@@ -197,8 +197,8 @@ test("asks the questions in the terminal, and runs the commands of the selected 
     "server",
     "step",
   ]);
-  expect(askedList[0]?.defaultAnswer).toBe("app");
-  const root = join(cwd, "app");
+  expect(askedList[0]?.defaultAnswer).toBe("App");
+  const root = join(cwd, "App");
   expect(await readFile(join(root, "server.txt"), "utf8")).toBe("server\n");
   expect(await readFile(join(root, "src/client/main.ts"), "utf8")).toBe(
     'export const title = "My app";\n',
@@ -307,7 +307,7 @@ test("sets up a clone of the template itself once confirmed, its origin remote b
   await expect(
     createProject({ cwd: root, from: template, optionList: [], reporter }),
   ).rejects.toThrow(
-    "is already set up from the template, with the answers in .github/foundation.json.",
+    "is already set up from the template, with the answers in .github/foundation.json: pass the folder of a new project to create one.",
   );
 });
 
@@ -359,21 +359,167 @@ test("leaves the join of the histories to the next commit with --no-commit", asy
   );
 });
 
-test("refuses a folder that isn't a repository made from the template, or has changes", async () => {
+test("asks the name of the project outside a repository made from the template, again while its folder isn't empty, and clones the template there", async () => {
+  const { template } = await createTemplate();
+  const cwd = await createTempDirectory({ "full/file.txt": "" });
+  const { lineList, reporter } = createRecordingReporter();
+  const { ask, askedList } = createScriptedAsk([
+    "full",
+    "my-lib",
+    "My lib",
+    undefined,
+    false,
+    false,
+  ]);
+  await createProject({ ask, cwd, from: template, optionList: [], reporter });
+  expect(askedList.map(({ question }) => question.name)).toEqual([
+    "directory",
+    "directory",
+    "title",
+    "owner",
+    "client",
+    "step",
+  ]);
+  const root = join(cwd, "my-lib");
+  expect(await readJson(join(root, ".github/foundation.json"))).toEqual({
+    answers: {
+      client: false,
+      name: "my-lib",
+      owner: "nevoland",
+      server: false,
+      template: false,
+      title: "My lib",
+    },
+  });
+  expect(git(root, ["log", "-1", "--format=%s"])).toBe(
+    "chore: set up my-lib from foundation",
+  );
+  expect(lineList.slice(0, 2)).toEqual([
+    "warn: full already exists and isn't empty: choose another name.",
+    `info: Cloning ${template} into my-lib…`,
+  ]);
+});
+
+test("asks the name of a new project in a repository that isn't made from the template", async () => {
+  const { template } = await createTemplate();
+  const cwd = await createGitRepository({ "README.md": "# Other\n" });
+  const { reporter } = createRecordingReporter();
+  const { ask, askedList } = createScriptedAsk(["my-lib", false]);
+  await createProject({
+    ask,
+    cwd,
+    from: template,
+    optionList: ["--title", "My lib", "--owner", "me", "--no-client"],
+    reporter,
+  });
+  expect(askedList.map(({ question }) => question.name)).toEqual([
+    "directory",
+    "step",
+  ]);
+  expect(git(join(cwd, "my-lib"), ["log", "-1", "--format=%s"])).toBe(
+    "chore: set up my-lib from foundation",
+  );
+});
+
+test("needs the folder of a new project without a terminal, or with --yes", async () => {
+  const { template } = await createTemplate();
+  const cwd = await createTempDirectory({});
+  const { reporter } = createRecordingReporter();
+  await expect(
+    createProject({ cwd, from: template, optionList: [], reporter }),
+  ).rejects.toThrow(
+    `${cwd} isn't in a repository made from the template, and without a terminal, the name of a new project isn't asked: pass its folder, as in npm init @nevoland my-project.`,
+  );
+  const { ask, askedList } = createScriptedAsk([]);
+  await expect(
+    createProject({
+      ask,
+      cwd,
+      from: template,
+      optionList: ["--yes"],
+      reporter,
+      yes: true,
+    }),
+  ).rejects.toThrow(
+    `${cwd} isn't in a repository made from the template, and with --yes, the name of a new project isn't asked: pass its folder, as in npm init @nevoland my-project.`,
+  );
+  expect(askedList).toEqual([]);
+  expect(await readdir(cwd)).toEqual([]);
+});
+
+test("creates the project in the current folder with ., which a cancelled setup leaves in place and empty", async () => {
+  const { template } = await createTemplate();
+  const cwd = join(await createTempDirectory({}), "my-lib");
+  await mkdir(cwd);
+  const { ino } = await stat(cwd);
+  const cancelled = Object.assign(new Error("Cancelled"), {
+    name: "ExitPromptError",
+  });
+  const { lineList, reporter } = createRecordingReporter();
+  await expect(
+    createProject({
+      ask: () => Promise.reject(cancelled),
+      cwd,
+      directory: ".",
+      from: template,
+      optionList: [],
+      reporter,
+    }),
+  ).rejects.toBe(cancelled);
+  expect((await stat(cwd)).ino).toBe(ino);
+  expect(await readdir(cwd)).toEqual([]);
+  await createProject({
+    cwd,
+    directory: ".",
+    from: template,
+    optionList: ["--yes"],
+    reporter,
+  });
+  expect(await readJson(join(cwd, "package.json"))).toMatchObject({
+    name: "my-lib",
+  });
+  expect(lineList.at(-1)).toBe(
+    "info: Next steps:\n  gh repo create nevoland/my-lib --private --source . --remote origin --push",
+  );
+});
+
+test("answers the name with the folder's when neither an option nor the file of --answers does", async () => {
+  const { template } = await createTemplate();
+  const cwd = await createTempDirectory({
+    "named.json": { answers: { name: "my-lib", title: "My lib" } },
+    "unnamed.json": { answers: { title: "My copy" } },
+  });
+  const { reporter } = createRecordingReporter();
+  const { ask, askedList } = createScriptedAsk([]);
+  const optionList = ["--owner", "me", "--no-client", "--no-commit"];
+  await createProject({
+    ask,
+    cwd,
+    directory: "my-copy",
+    from: template,
+    optionList: ["--answers", "named.json", ...optionList],
+    reporter,
+  });
+  await createProject({
+    ask,
+    cwd,
+    directory: "my-other",
+    from: template,
+    optionList: ["--answers", "unnamed.json", ...optionList],
+    reporter,
+  });
+  expect(askedList).toEqual([]);
+  expect(await readJson(join(cwd, "my-copy/package.json"))).toMatchObject({
+    name: "my-lib",
+  });
+  expect(await readJson(join(cwd, "my-other/package.json"))).toMatchObject({
+    name: "my-other",
+  });
+});
+
+test("refuses a repository made from the template that has changes", async () => {
   const { template } = await createTemplate();
   const { reporter } = createRecordingReporter();
-  const folder = await createTempDirectory({});
-  await expect(
-    createProject({ cwd: folder, from: template, optionList: [], reporter }),
-  ).rejects.toThrow(
-    `${folder} isn't in a Git repository: pass the folder of a new project to create it from the template.`,
-  );
-  const other = await createGitRepository({ "README.md": "# Other\n" });
-  await expect(
-    createProject({ cwd: other, from: template, optionList: [], reporter }),
-  ).rejects.toThrow(
-    "has no template.json, so it's neither the template nor a repository made from it.",
-  );
   const changed = await createGitRepository(TEMPLATE_FILE_MAP);
   await writeFile(join(changed, "README.md"), "# Changed\n");
   await expect(

@@ -20,4 +20,8 @@ export interface GlobalOptions {
    */
   ref?: string;
   version: boolean;
+  /**
+   * Takes the default answers rather than asking, with `--yes` or `-y`.
+   */
+  yes: boolean;
 }
